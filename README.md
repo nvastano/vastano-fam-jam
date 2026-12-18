@@ -124,6 +124,6 @@ push notifications for upcoming events.
 A little platformer starring Doopa the fox. Open `doopa/index.html` in any
 browser (works on phones/tablets with on-screen buttons too). Run, jump over
 spikes, crates and gaps, climb vines, hop on snails and bees, and collect every
-Doopa coin across 5 levels, then take on Gerald the boss.
+Doopa coin (and big cheese pizza prizes) across 5 levels, then take on Gerald the boss.
 
 Keyboard: ← → run · SPACE jump · ▲ ▼ climb · P pause · M sound.

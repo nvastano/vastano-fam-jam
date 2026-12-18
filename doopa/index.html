@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Doopa's Coin Quest</title>
-<meta name="claude:search" content="Doopa's Coin Quest is a colorful 2D platformer game starring Doopa, a plush fox with a golden tiara. Run, jump over spikes, crates and gaps, climb vine ladders, hop on snails and bees, and collect Doopa coins across five levels, then face a boss named Gerald. Playable with keyboard or on-screen touch buttons. Similar to Mario-style side-scrolling games.">
+<meta name="claude:search" content="Doopa's Coin Quest is a colorful 2D platformer game starring Doopa, a plush fox with a golden tiara. Run, jump over spikes, crates and gaps, climb vine ladders, hop on snails and bees, and collect Doopa coins and big cheese pizza prizes across five levels, then face a boss named Gerald. Playable with keyboard or on-screen touch buttons. Similar to Mario-style side-scrolling games.">
 <style>
   html,body{margin:0;height:100%;background:#1b1b2f;overflow:hidden;touch-action:none;
     -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -73,6 +73,7 @@ const sfx = {
   hurt() { tone(320, .35, 'sawtooth', .06, -240); },
   heart() { [523, 659, 784].forEach((f, i) => tone(f, .12, 'triangle', .07, 0, i * .08)); },
   check() { tone(660, .1, 'triangle', .07); tone(990, .2, 'triangle', .07, 0, .1); },
+  pizza() { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, .14, 'square', .05, 0, i * .06)); tone(1319, .3, 'triangle', .07, 0, .32); },
   win() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, .18, 'triangle', .08, 0, i * .12)); },
   lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, .25, 'triangle', .08, 0, i * .18)); },
 };
@@ -132,7 +133,7 @@ cv.addEventListener('pointerdown', e => {
 function build(def) {
   const W = def.w;
   const L = { w: W, name: def.name, th: def.theme, tiles: [], lad: [], spk: [], coins: [], snails: [], bees: [],
-    hearts: [], checks: [], signs: [], start: { x: 2, y: 10 }, flag: null, boss: null, rocks: [], waves: [], isBoss: !!def.boss };
+    hearts: [], checks: [], signs: [], start: { x: 2, y: 10 }, flag: null, boss: null, rocks: [], waves: [], pizzas: [], isBoss: !!def.boss };
   for (let r = 0; r < ROWS; r++) { L.tiles.push(new Array(W).fill(0)); L.lad.push(new Array(W).fill(0)); L.spk.push(new Array(W).fill(0)); }
   const b = {
     start(x, y) { L.start = { x, y }; },
@@ -149,6 +150,7 @@ function build(def) {
     },
     snail(x, r, x1, x2) { L.snails.push({ x: x * T, y: (r + 1) * T - 26, w: 36, h: 26, x1: x1 * T, x2: (x2 + 1) * T - 36, dir: 1, dead: 0 }); },
     bee(x, y, range, amp) { L.bees.push({ cx: x * T, by: y * T, range: range * T, amp: amp * T, w: 32, h: 26, x: x * T, y: y * T, t: Math.random() * 6, dead: 0, dir: 1 }); },
+    pizza(x, y) { L.pizzas.push({ x: (x + .5) * T, y: (y + .5) * T, got: false, ph: Math.random() * 6 }); },
     heart(x, y) { L.hearts.push({ x: (x + .5) * T, y: (y + .5) * T, got: false }); },
     check(x) { L.checks.push({ x: x * T, y: 11 * T, on: false }); },
     sign(x, r, text) { L.signs.push({ x: (x + .5) * T, y: (r + 1) * T, text }); },
@@ -157,7 +159,7 @@ function build(def) {
     flag(x, r = 10) { L.flag = { x: x * T, y: (r + 1) * T }; },
   };
   def.build(b);
-  L.coinTotal = L.coins.length;
+  L.coinTotal = L.coins.length; L.pizzaTotal = L.pizzas.length;
   return L;
 }
 
@@ -194,6 +196,7 @@ const LEVELS = [
     b.snail(63, 10, 60, 68); b.heart(66, 8);
     b.ground(74, 85); b.arc(72, 9, 3, 1.5);
     b.coins(76, 80, 10);
+    b.pizza(51, 4); b.pizza(35, 7); b.pizza(78, 8);
     b.flag(82);
   } },
   { name: 'Sunset Forest', theme: TH2, w: 100, build(b) {
@@ -217,6 +220,7 @@ const LEVELS = [
     b.check(80);
     b.snail(83, 10, 81, 90); b.coins(82, 88, 10);
     b.heart(86, 8);
+    b.pizza(41, 5); b.pizza(70, 3); b.pizza(88, 7);
     b.flag(95);
   } },
   { name: 'Moonlight Mountains', theme: TH3, w: 112, build(b) {
@@ -245,6 +249,7 @@ const LEVELS = [
     b.pl(89, 10, 2); b.pl(92, 9, 2); b.coin(89, 8); b.coin(92, 7);
     b.ground(95, 111); b.check(96);
     b.bee(99, 7.5, 3, .6); b.coins(98, 103, 10);
+    b.pizza(45, 2); b.pizza(33, 7); b.pizza(74, 5); b.pizza(103, 7);
     b.flag(107);
   } },
   { name: 'Crystal Caves', theme: TH4, w: 116, build(b) {
@@ -267,6 +272,7 @@ const LEVELS = [
     b.heart(90, 8); b.bee(90, 7, 3, .7);
     b.ground(100, 115); b.arc(98, 9, 3, 1.5); b.check(101);
     b.coins(103, 108, 10); b.bee(106, 7.5, 3, .6);
+    b.pizza(33, 5); b.pizza(60, 6); b.pizza(82, 5);
     b.flag(112);
   } },
   { name: 'Cloud Kingdom', theme: TH5, w: 120, build(b) {
@@ -291,6 +297,7 @@ const LEVELS = [
     b.bee(92, 7, 3, .7); b.bee(100, 7.5, 3, .6);
     b.pl(95, 7, 4); b.ladder(96, 7, 10); b.coins(95, 98, 6);
     b.spikes(102, 103); b.arc(102.5, 9, 4, 2.2); b.coins(105, 110, 10);
+    b.pizza(46, 2); b.pizza(84, 6); b.pizza(97, 5);
     b.flag(115);
   } },
   { name: "Gerald's Castle", theme: TH6, w: 24, boss: true, build(b) {
@@ -298,15 +305,17 @@ const LEVELS = [
     b.ground(0, 23);
     b.pl(2, 9, 4); b.pl(18, 9, 4); b.pl(10, 8, 4); b.ladder(11, 8, 10);
     b.coins(2, 5, 8); b.coins(18, 21, 8); b.coins(10, 13, 7);
-    b.heart(12, 7);
+    b.heart(12, 7); b.pizza(11, 5);
     b.boss(18, 10);
   } },
 ];
 const TOTAL_COINS = LEVELS.reduce((n, d) => n + build(d).coinTotal, 0);
+const TOTAL_PIZZAS = LEVELS.reduce((n, d) => n + build(d).pizzaTotal, 0);
 
 /* ------------------------------------------------------------------- state */
 let state = 'title', stateT = 0, level = 0, L = null, P = null, cam = 0, hearts = 3, total = 0, levelStartTotal = 0,
     banner = 0, time = 0, particles = [], won = false, stars = 0, paused = false;
+let pizzas = 0, levelStartPizzas = 0;
 const MAXH = 5;
 
 function newPlayer() {
@@ -316,14 +325,14 @@ function newPlayer() {
 }
 function loadLevel(i) {
   level = i; L = build(LEVELS[i]); P = newPlayer(); hearts = 3; cam = 0; particles = [];
-  levelStartTotal = total; banner = 2.6; setState('play');
+  levelStartTotal = total; levelStartPizzas = pizzas; banner = 2.6; setState('play');
 }
 function setState(s) { state = s; stateT = 0; }
 function advance() {
   if (stateT < .45) return;
-  if (state === 'title') { total = 0; loadLevel(0); }
+  if (state === 'title') { total = 0; pizzas = 0; loadLevel(0); }
   else if (state === 'done') { if (level + 1 < LEVELS.length) loadLevel(level + 1); else { setState('win'); sfx.win(); confetti(); } }
-  else if (state === 'over') { total = levelStartTotal; loadLevel(level); }
+  else if (state === 'over') { total = levelStartTotal; pizzas = levelStartPizzas; loadLevel(level); }
   else if (state === 'win') { setState('title'); L = null; }
   else if (state === 'paused') togglePause();
 }
@@ -441,6 +450,9 @@ function update(dt) {
   const pr = { x: P.x - 8, y: P.y - 6, w: P.w + 16, h: P.h + 12 };
   for (const c of L.coins) if (!c.got && c.x > pr.x - 14 && c.x < pr.x + pr.w + 14 && c.y > pr.y - 14 && c.y < pr.y + pr.h + 14) {
     c.got = true; total++; P.got++; sfx.coin(); burst(c.x, c.y, 8, ['#ffe066', '#fff6b0', '#f5b800'], 120, .45, 3.5); }
+  for (const z of L.pizzas) if (!z.got && Math.abs(z.x - cx) < 36 && Math.abs(z.y - cy) < 44) {
+    z.got = true; pizzas++; hearts = Math.min(MAXH, hearts + 1); sfx.pizza();
+    burst(z.x, z.y, 22, ['#ffd23d', '#fff1a8', '#ffb347', '#ffffff'], 260, .8, 5); }
   for (const h of L.hearts) if (!h.got && Math.abs(h.x - cx) < 26 && Math.abs(h.y - cy) < 34) {
     h.got = true; hearts = Math.min(MAXH, hearts + 1); sfx.heart(); burst(h.x, h.y, 10, ['#ff6b8a', '#ffc0cf'], 120, .5); }
 
@@ -668,6 +680,20 @@ function drawCoin(c, x, y, ph, big) {
   c.restore();
 }
 
+function drawPizza(c, x, y, ph, r) {
+  c.save(); c.translate(x, y + Math.sin(time * 3 + ph) * 4); c.rotate(Math.sin(time * 2 + ph) * .12);
+  ell(c, 0, 3, r + 3, r + 3, 'rgba(0,0,0,.12)');
+  ell(c, 0, 0, r, r, '#d9a05b'); c.strokeStyle = '#8a5a22'; c.lineWidth = 2; c.stroke();
+  ell(c, 0, 0, r - 5, r - 5, '#ffd34d');
+  // browned cheese bubbles
+  for (const [a, b2, k] of [[-9, -6, 4], [6, -10, 3.2], [10, 5, 4.2], [-5, 9, 3.4], [0, 0, 3.8], [-12, 4, 2.4]]) {
+    ell(c, a * r / 24, b2 * r / 24, k * r / 24, k * r / 24, '#f0a92a'); ell(c, (a - .8) * r / 24, (b2 - .8) * r / 24, k * r / 36, k * r / 36, '#ffe9a0');
+  }
+  // slice cuts
+  c.strokeStyle = 'rgba(150,90,20,.55)'; c.lineWidth = 1.4;
+  for (let i = 0; i < 3; i++) { const a = i * 1.0472 + .3; c.beginPath(); c.moveTo(Math.cos(a) * (r - 5), Math.sin(a) * (r - 5)); c.lineTo(-Math.cos(a) * (r - 5), -Math.sin(a) * (r - 5)); c.stroke(); }
+  c.restore();
+}
 function drawBackground(th, camx) {
   const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
@@ -750,6 +776,7 @@ function drawWorld() {
   }
   // coins & hearts
   for (const k of L.coins) if (!k.got && k.x > cx - 40 && k.x < cx + VW + 40) drawCoin(ctx, k.x, k.y, k.ph);
+  for (const z of L.pizzas) if (!z.got && z.x > cx - 60 && z.x < cx + VW + 60) drawPizza(ctx, z.x, z.y, z.ph, 24);
   for (const h of L.hearts) if (!h.got) { const y = h.y + Math.sin(time * 4) * 3; heartPath(ctx, h.x, y, 12); ctx.fillStyle = '#ff4f7a'; ctx.fill(); ctx.strokeStyle = '#a3123a'; ctx.lineWidth = 2; ctx.stroke(); }
   // enemies
   for (const s of L.snails) drawSnail(s);
@@ -803,6 +830,7 @@ function panel(x, y, w, h) { rr(ctx, x, y, w, h, 22); ctx.fillStyle = 'rgba(20,1
 function drawHUD() {
   for (let i = 0; i < hearts; i++) { heartPath(ctx, 30 + i * 34, 30, 12); ctx.fillStyle = '#ff4f7a'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke(); }
   drawCoin(ctx, VW - 112, 30, 0, 15); text('× ' + total, VW - 92, 31, 26, '#ffe066', 'left');
+  drawPizza(ctx, VW - 112, 68, 0, 13); text('× ' + pizzas, VW - 92, 68, 24, '#ffe9a0', 'left');
   ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.globalAlpha = .85; ctx.fillText(muted ? '🔇' : '🔊', VW - 24, 30); ctx.globalAlpha = 1;
   if (L.boss && !L.boss.dead) { text('GERALD', VW / 2, 22, 18, '#ffb0ff');
     for (let i = 0; i < L.boss.max; i++) { rr(ctx, VW / 2 - 105 + i * 43, 36, 38, 14, 6); ctx.fillStyle = i < L.boss.hp ? '#ff4f6f' : 'rgba(255,255,255,.2)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); } }
@@ -820,7 +848,8 @@ function draw() {
     for (let i = 0; i < 3; i++) drawStar(VW / 2 - 70 + i * 70, 245 - (i === 1 ? 10 : 0), 30, i < stars);
     const got = L.coins.filter(c => c.got).length;
     drawCoin(ctx, VW / 2 - 70, 330, 0, 18); text(`${got} / ${L.coinTotal} Doopa coins`, VW / 2 - 40, 331, 28, '#fff', 'left');
-    if (stateT > .5) text(level + 1 < LEVELS.length ? 'Tap or press SPACE for the next level' : 'Tap or press SPACE to finish', VW / 2, 395, 20 + Math.sin(time * 5), '#9ff5b5');
+    if (L.pizzaTotal) { drawPizza(ctx, VW / 2 - 70, 376, 0, 20); text(`${L.pizzas.filter(z => z.got).length} / ${L.pizzaTotal} cheese pizzas`, VW / 2 - 40, 376, 28, '#fff', 'left'); }
+    if (stateT > .5) text(level + 1 < LEVELS.length ? 'Tap or press SPACE for the next level' : 'Tap or press SPACE to finish', VW / 2, 418, 20 + Math.sin(time * 5), '#9ff5b5');
   }
   if (state === 'over') {
     ctx.fillStyle = 'rgba(10,8,30,.6)'; ctx.fillRect(0, 0, VW, VH); panel(250, 150, 460, 260);
@@ -832,9 +861,10 @@ function draw() {
     ctx.fillStyle = 'rgba(10,8,50,.55)'; ctx.fillRect(0, 0, VW, VH); panel(210, 70, 540, 420);
     text('YOU WIN!', VW / 2, 120, 58, '#ffe066'); text('Doopa beat Gerald!', VW / 2, 170, 28, '#ffb0ff');
     drawDoopa(ctx, VW / 2, 320 + Math.sin(time * 6) * -6 * (Math.sin(time * 6) < 0 ? 1 : 0), { face: 1, t: time, s: 2, blink: 1, air: true });
-    text(`Doopa collected ${total} of ${TOTAL_COINS} Doopa coins!`, VW / 2, 385, 26);
-    text(total === TOTAL_COINS ? 'Every single coin! Amazing!' : 'Play again to find the rest!', VW / 2, 425, 22, '#ffe066');
-    if (stateT > .5) text('Tap or press SPACE', VW / 2, 462, 20 + Math.sin(time * 5), '#9ff5b5');
+    text(`Doopa collected ${total} of ${TOTAL_COINS} Doopa coins`, VW / 2, 372, 26);
+    text(`and ${pizzas} of ${TOTAL_PIZZAS} cheese pizzas!`, VW / 2, 406, 26);
+    text(total === TOTAL_COINS && pizzas === TOTAL_PIZZAS ? 'Every single prize! Amazing!' : 'Play again to find the rest!', VW / 2, 440, 22, '#ffe066');
+    if (stateT > .5) text('Tap or press SPACE', VW / 2, 472, 20 + Math.sin(time * 5), '#9ff5b5');
   }
   for (const p of particles) if (p.screen) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); }
 }
@@ -842,7 +872,7 @@ function draw() {
 function drawTitle() {
   drawBackground(TH1, time * 40);
   ctx.fillStyle = TH1.grass; ctx.fillRect(0, 470, VW, 12); ctx.fillStyle = TH1.ground; ctx.fillRect(0, 482, VW, 80);
-  for (let i = 0; i < 9; i++) drawCoin(ctx, 120 + i * 90, 300 + Math.sin(time * 2 + i) * 14, i);
+  for (let i = 0; i < 9; i++) { if (i === 2 || i === 6) drawPizza(ctx, 120 + i * 90, 300 + Math.sin(time * 2 + i) * 14, i, 26); else drawCoin(ctx, 120 + i * 90, 300 + Math.sin(time * 2 + i) * 14, i); }
   const hop = Math.abs(Math.sin(time * 2.4)) * 40;
   drawDoopa(ctx, VW / 2, 478 - hop, { face: 1, t: time, s: 2.6, air: hop > 4, run: 0, blink: 1 });
   text("DOOPA'S", VW / 2, 95, 78, '#ffd23d', 'center', '#7a3a0c'); text('COIN QUEST', VW / 2, 170, 64, '#fff', 'center', '#7a3a0c');
