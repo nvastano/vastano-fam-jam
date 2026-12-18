@@ -118,3 +118,12 @@ change.
 This is step one: just viewing the calendar. Natural next steps once this
 feels good: a simple month-grid view, adding events from the app itself, and
 push notifications for upcoming events.
+
+## Bonus: Doopa's Coin Quest 🦊
+
+A little platformer starring Doopa the fox. Open `doopa/index.html` in any
+browser (works on phones/tablets with on-screen buttons too). Run, jump over
+spikes, crates and gaps, climb vines, hop on snails and bees, and collect every
+Doopa coin across 3 levels.
+
+Keyboard: ← → run · SPACE jump · ▲ ▼ climb · P pause · M sound.
