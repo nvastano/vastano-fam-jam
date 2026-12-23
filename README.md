@@ -121,9 +121,14 @@ push notifications for upcoming events.
 
 ## Bonus: Doopa's Coin Quest 🦊
 
-A little platformer starring Doopa the fox. Open `doopa/index.html` in any
-browser (works on phones/tablets with on-screen buttons too). Run, jump over
-spikes, crates and gaps, climb vines, hop on snails and bees, and collect every
-Doopa coin (and big cheese pizza prizes) across 5 levels, then take on Gerald the boss.
+A platformer starring Doopa the fox. Open `doopa/index.html` in any browser
+(phones and tablets get on-screen buttons). Run, jump, climb and collect every
+Doopa coin and cheese pizza across 13 levels. Shoot pucks in the hockey levels,
+throw baseballs in the baseball ones, and beat Gerald three times: as a goalie,
+a slugger and king of the castle.
 
-Keyboard: ← → run · SPACE jump · ▲ ▼ climb · P pause · M sound.
+Keyboard: ← → run · SPACE jump · ▲ ▼ climb · F shoot or throw · P pause · M sound.
+
+Levels live in `doopa/js/levels.js`. After changing one, run
+`node doopa/tests/check-levels.js` (needs Playwright; add level ids to check only
+those). It proves each level can be finished and every prize reached.
